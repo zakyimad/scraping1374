@@ -1,0 +1,485 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard Monitoring Berita</title>
+    
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.datatables.net/1.13.6/css/dataTables.bootstrap5.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <style>
+        :root {
+            --primary-teal: #0d9488;
+            --primary-blue: #0284c7;
+            --bg-light: #f3f4f6;
+            --text-dark: #1f2937;
+            --text-muted: #6b7280;
+        }
+        body { background-color: var(--bg-light); font-family: 'Inter', sans-serif; color: var(--text-dark); font-size: 0.925rem; }
+        
+        /* RESPONSIVE TWEAKS */
+        @media (max-width: 768px) {
+            .kpi-card { margin-bottom: 15px; padding: 1rem; }
+            .kpi-value { font-size: 1.2rem; }
+            .nav-tabs { overflow-x: auto; flex-wrap: nowrap; white-space: nowrap; }
+            .chart-container { height: 250px; }
+        }
+
+        /* General UI */
+        .card { border: none; border-radius: 12px; box-shadow: 0 2px 4px rgba(0,0,0,0.05); transition: all 0.3s ease; }
+        .nav-tabs { border-bottom: 2px solid #e5e7eb; gap: 10px; padding: 0 10px; }
+        .nav-link { border: none !important; font-weight: 600; color: var(--text-muted); padding: 1rem 0.5rem; background: transparent !important; }
+        .nav-link.active { color: var(--primary-teal) !important; border-bottom: 3px solid var(--primary-teal) !important; }
+        #pengeluaran-tab.active { color: var(--primary-blue) !important; border-bottom-color: var(--primary-blue) !important; }
+        .tab-content { background: #fff; padding: 20px; border-radius: 16px; margin-top: 20px; box-shadow: 0 4px 6px -1px rgba(0,0,0,0.05); }
+        
+        /* Badges */
+        .badge-pastel { padding: 0.4em 0.8em; border-radius: 6px; font-weight: 600; font-size: 0.75rem; white-space: nowrap;}
+        .bg-green-soft { background-color: #dcfce7; color: #166534; }
+        .bg-blue-soft { background-color: #dbeafe; color: #1e40af; }
+        .bg-yellow-soft { background-color: #fef9c3; color: #854d0e; }
+        .bg-red-soft { background-color: #fee2e2; color: #991b1b; }
+        
+        /* Charts */
+        .chart-container { position: relative; height: 320px; width: 100%; }
+        
+        /* Filter Box */
+        .filter-card { background-color: #f8fafc; border: 1px solid #e2e8f0; border-radius: 12px; padding: 20px; }
+        
+        /* KPI Cards */
+        .kpi-card { padding: 1.5rem; display: flex; align-items: center; height: 100%; }
+        .kpi-icon-wrapper { min-width: 50px; height: 50px; border-radius: 12px; display: flex; align-items: center; justify-content: center; font-size: 1.2rem; margin-right: 1rem; }
+        .kpi-green .kpi-icon-wrapper { background-color: #dcfce7; color: #166534; }
+        .kpi-yellow .kpi-icon-wrapper { background-color: #fef9c3; color: #854d0e; }
+        .kpi-blue .kpi-icon-wrapper { background-color: #dbeafe; color: #1e40af; }
+        .kpi-purple .kpi-icon-wrapper { background-color: #f3e8ff; color: #6b21a8; }
+
+        /* Tables Customization */
+        .table-responsive { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+        .table thead th { font-weight: 600; text-transform: uppercase; font-size: 0.8rem; padding: 12px; border-bottom: none; white-space: nowrap; }
+        .table-lapus thead { background: linear-gradient(45deg, var(--primary-teal), #0f766e); color: white; }
+        .table-pengeluaran thead { background: linear-gradient(45deg, var(--primary-blue), #0369a1); color: white; }
+        
+        /* DataTables Styling */
+        .dataTables_wrapper .dataTables_filter input { border-radius: 20px; padding: 5px 15px; border: 1px solid #ddd; margin-left: 10px; width: 200px; }
+        @media (max-width: 576px) { .dataTables_wrapper .dataTables_filter input { width: 100%; margin-left: 0; margin-top: 10px; } }
+    </style>
+</head>
+<body>
+
+    <nav class="navbar navbar-expand-lg bg-white shadow-sm mb-4 py-3 sticky-top">
+        <div class="container-fluid px-4">
+            <a class="navbar-brand fw-bold d-flex align-items-center" href="#">
+                <i class="fas fa-chart-line text-primary me-2"></i>
+                <span class="d-none d-sm-inline">Dashboard Analisis Berita</span>
+                <span class="d-inline d-sm-none">Dashboard Berita</span>
+            </a>
+        </div>
+    </nav>
+
+    <div class="container-fluid px-4 pb-5">
+
+        <div class="row g-3 mb-4">
+            <div class="col-12 col-sm-6 col-xl-3">
+                <div class="card kpi-card kpi-green">
+                    <div class="kpi-icon-wrapper"><i class="fas fa-newspaper"></i></div>
+                    <div><div class="small fw-bold text-muted">TOTAL BERITA</div><div class="fs-3 fw-bold" id="kpiTotal">0</div></div>
+                </div>
+            </div>
+            <div class="col-12 col-sm-6 col-xl-3">
+                <div class="card kpi-card kpi-yellow">
+                    <div class="kpi-icon-wrapper"><i class="fas fa-building"></i></div>
+                    <div><div class="small fw-bold text-muted">TOP LAP. USAHA</div><div class="fs-5 fw-bold text-truncate" style="max-width:140px" id="kpiTopLapus">-</div></div>
+                </div>
+            </div>
+            <div class="col-12 col-sm-6 col-xl-3">
+                <div class="card kpi-card kpi-blue">
+                    <div class="kpi-icon-wrapper"><i class="fas fa-coins"></i></div>
+                    <div><div class="small fw-bold text-muted">TOP PENGELUARAN</div><div class="fs-5 fw-bold text-truncate" style="max-width:140px" id="kpiTopPengeluaran">-</div></div>
+                </div>
+            </div>
+            <div class="col-12 col-sm-6 col-xl-3">
+                <div class="card kpi-card kpi-purple">
+                    <div class="kpi-icon-wrapper"><i class="far fa-calendar-alt"></i></div>
+                    <div><div class="small fw-bold text-muted">UPDATE TERAKHIR</div><div class="fs-5 fw-bold" id="kpiLastUpdate">-</div></div>
+                </div>
+            </div>
+        </div>
+
+        <ul class="nav nav-tabs" id="mainTab" role="tablist">
+            <li class="nav-item"><button class="nav-link active" id="lapus-tab" data-bs-toggle="tab" data-bs-target="#lapus-pane" type="button"><i class="fas fa-city me-2"></i>Lapangan Usaha</button></li>
+            <li class="nav-item"><button class="nav-link" id="pengeluaran-tab" data-bs-toggle="tab" data-bs-target="#pengeluaran-pane" type="button"><i class="fas fa-money-bill-wave me-2"></i>Pengeluaran</button></li>
+        </ul>
+
+        <div class="tab-content shadow-sm">
+            
+            <div class="tab-pane fade show active" id="lapus-pane">
+                
+                <div class="row g-4 mb-4">
+                    <div class="col-lg-8"><div class="card p-4 h-100"><h6 class="fw-bold text-center mb-3 text-secondary">Distribusi Lapangan Usaha (Global)</h6><div class="chart-container"><canvas id="chartBar_L"></canvas></div></div></div>
+                    <div class="col-lg-4"><div class="card p-4 h-100"><h6 class="fw-bold text-center mb-3 text-secondary">Proporsi</h6><div class="chart-container"><canvas id="chartPie_L"></canvas></div></div></div>
+                </div>
+
+                <div class="filter-card mb-4">
+                    <div class="row g-3 align-items-end">
+                        <div class="col-12"><h6 class="fw-bold mb-0" style="color: var(--primary-teal)"><i class="fas fa-filter me-2"></i>Filter Tabel Berita</h6></div>
+                        
+                        <div class="col-12 col-sm-6 col-lg-3">
+                            <label class="small fw-bold text-muted mb-1">1. Triwulan</label>
+                            <select id="filterTriwulan_L" class="form-select"><option value="All">Semua</option></select>
+                        </div>
+                        <div class="col-12 col-sm-6 col-lg-4">
+                            <label class="small fw-bold text-muted mb-1">2. Kategori (Lap. Usaha)</label>
+                            <select id="filterLapus_L" class="form-select"><option value="All">Semua</option></select>
+                        </div>
+                        <div class="col-12 col-sm-6 col-lg-3">
+                            <label class="small fw-bold text-muted mb-1">3. Sumber</label>
+                            <select id="filterSumber_L" class="form-select"><option value="All">Semua</option></select>
+                        </div>
+                        <div class="col-12 col-sm-6 col-lg-2">
+                            <button class="btn text-white w-100 fw-bold" style="background-color: var(--primary-teal)" onclick="filterTableTab1()">Terapkan</button>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="table-responsive shadow-sm p-3 bg-white rounded border">
+                    <table id="tableLapus" class="table table-hover table-lapus align-middle w-100" style="min-width: 600px;">
+                        <thead><tr><th width="5%" class="text-center">#</th><th width="10%" class="text-center">Dir (M)</th><th width="10%" class="text-center">Class (L)</th><th>Headline</th><th width="15%">Lap. Usaha</th></tr></thead>
+                        <tbody></tbody>
+                    </table>
+                </div>
+            </div>
+
+            <div class="tab-pane fade" id="pengeluaran-pane">
+                
+                <div class="row g-4 mb-4">
+                    <div class="col-lg-8"><div class="card p-4 h-100"><h6 class="fw-bold text-center mb-3 text-secondary">Distribusi Pengeluaran (Global)</h6><div class="chart-container"><canvas id="chartBar_P"></canvas></div></div></div>
+                    <div class="col-lg-4"><div class="card p-4 h-100"><h6 class="fw-bold text-center mb-3 text-secondary">Proporsi</h6><div class="chart-container"><canvas id="chartPie_P"></canvas></div></div></div>
+                </div>
+
+                <div class="filter-card mb-4" style="background-color:#f0f9ff; border-color:#bae6fd;">
+                    <div class="row g-3 align-items-end">
+                        <div class="col-12"><h6 class="fw-bold mb-0" style="color: var(--primary-blue)"><i class="fas fa-filter me-2"></i>Filter Tabel Berita</h6></div>
+                        
+                        <div class="col-12 col-sm-6 col-lg-3">
+                            <label class="small fw-bold text-muted mb-1">1. Triwulan</label>
+                            <select id="filterTriwulan_P" class="form-select"><option value="All">Semua</option></select>
+                        </div>
+                        <div class="col-12 col-sm-6 col-lg-4">
+                            <label class="small fw-bold text-muted mb-1">2. Kategori (Pengeluaran)</label>
+                            <select id="filterPengeluaran_P" class="form-select"><option value="All">Semua</option></select>
+                        </div>
+                        <div class="col-12 col-sm-6 col-lg-3">
+                            <label class="small fw-bold text-muted mb-1">3. Sumber</label>
+                            <select id="filterSumber_P" class="form-select"><option value="All">Semua</option></select>
+                        </div>
+                        <div class="col-12 col-sm-6 col-lg-2">
+                            <button class="btn text-white w-100 fw-bold" style="background-color: var(--primary-blue)" onclick="filterTableTab2()">Terapkan</button>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="table-responsive shadow-sm p-3 bg-white rounded border">
+                    <table id="tablePengeluaran" class="table table-hover table-pengeluaran align-middle w-100" style="min-width: 600px;">
+                        <thead><tr><th width="5%" class="text-center">#</th><th width="10%" class="text-center">Dir (M)</th><th width="10%" class="text-center">Class (L)</th><th>Headline</th><th width="15%">Pengeluaran</th></tr></thead>
+                        <tbody></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal fade" id="detailModal" tabindex="-1">
+        <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
+            <div class="modal-content border-0 shadow-lg">
+                <div class="modal-header border-0 pb-0"><h5 class="fw-bold">Detail Berita</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+                <div class="modal-body p-4">
+                    <div class="p-3 bg-light rounded border mb-3"><small class="text-muted fw-bold">HEADLINE</small><div id="mHeadline" class="fs-5 fw-bold">-</div></div>
+                    <div class="row g-3">
+                        <div class="col-12 col-sm-6"><small class="text-muted fw-bold">TANGGAL</small><div id="mTanggal" class="fw-bold">-</div></div>
+                        <div class="col-12 col-sm-6"><small class="text-muted fw-bold">SUMBER</small><div id="mSumber" class="fw-bold">-</div></div>
+                        <div class="col-6"><small class="text-muted fw-bold">IMPACT (L)</small><br><span id="mClass" class="badge-pastel">-</span></div>
+                        <div class="col-6"><small class="text-muted fw-bold">DAMPAKNYA (M)</small><br><span id="mDirection" class="badge-pastel">-</span></div>
+                        <div class="col-12"><hr></div>
+                        <div class="col-12 col-sm-6"><small class="text-muted fw-bold" style="color:var(--primary-teal)">LAPANGAN USAHA (H)</small><div id="mLapus" class="fw-bold">-</div></div>
+                        <div class="col-12 col-sm-6"><small class="text-muted fw-bold" style="color:var(--primary-blue)">PENGELUARAN (J)</small><div id="mPengeluaran" class="fw-bold">-</div></div>
+                        <div class="col-12"><small class="text-muted fw-bold">RINCIAN</small><div id="mRincian" class="fst-italic text-muted">-</div></div>
+                    </div>
+                </div>
+                <div class="modal-footer border-0 pt-0"><a href="#" id="mLink" target="_blank" class="btn btn-dark w-100 rounded-pill">Buka Link Berita</a></div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://code.jquery.com/jquery-3.7.0.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdn.datatables.net/1.13.6/js/jquery.dataTables.min.js"></script>
+    <script src="https://cdn.datatables.net/1.13.6/js/dataTables.bootstrap5.min.js"></script>
+
+    <script>
+        // --- CONFIG URL ---
+        const API_URL = "https://script.google.com/macros/s/AKfycbzFCs84KBgS_HcOztxcFe0kCOsHOLO7CB0sRbUhUcZiNAz_uoSK2e8tfKEeymdzv_q5/exec"; 
+
+        let cleanData = [];
+        let charts = {};
+
+        // URUTAN CUSTOM (Sesuai Gambar User)
+        // Order Lapangan Usaha (A, B, C... sampai T, U)
+        const orderLapus = [
+            "A", "B", "C", "D", "E", "F", "G", "H", "I", "J", "K", "L", 
+            "M,N", "O", "P", "Q", "R,S,T,U"
+        ];
+        
+        // Order Pengeluaran (PK-RT dulu, baru lainnya)
+        const orderPengeluaran = [
+            "PK-RT", "PK-LNPRT", "PKP", "PMTB", "PI", "X", "I", "Lainnya"
+        ];
+
+        Chart.defaults.font.family = "'Inter', sans-serif";
+        Chart.defaults.color = '#6b7280';
+        Chart.defaults.maintainAspectRatio = false; // Penting untuk responsif
+
+        $(document).ready(function() {
+            loadData();
+            $('button[data-bs-toggle="tab"]').on('shown.bs.tab', function (e) {
+                // Trigger resize chart saat ganti tab agar tidak gepeng
+                if(e.target.id === 'lapus-tab') { if(charts['chartBar_L']) charts['chartBar_L'].resize(); if(charts['chartPie_L']) charts['chartPie_L'].resize(); }
+                if(e.target.id === 'pengeluaran-tab') { if(charts['chartBar_P']) charts['chartBar_P'].resize(); if(charts['chartPie_P']) charts['chartPie_P'].resize(); }
+            });
+        });
+
+        async function loadData() {
+            try {
+                const response = await fetch(API_URL);
+                const rawData = await response.json();
+                
+                cleanData = rawData.filter(d => {
+                    const src = findValue(d, ["Sumber Tabel", "Sumber"]); 
+                    return !src.toString().includes("(");
+                });
+
+                initFilters();
+                renderStaticCharts();
+                filterTableTab1(); 
+                filterTableTab2();
+                updateKPI(cleanData);
+
+            } catch (error) {
+                console.error(error);
+                alert("Gagal memuat data. Periksa URL Apps Script.");
+            }
+        }
+
+        function findValue(row, possibleKeys) {
+            for (let key of possibleKeys) { if (row[key] !== undefined && row[key] !== "") return row[key]; }
+            const rowKeys = Object.keys(row);
+            for (let key of possibleKeys) {
+                const cleanSearch = key.toLowerCase().replace(/[^a-z0-9]/g, '');
+                const foundKey = rowKeys.find(k => k.toLowerCase().replace(/[^a-z0-9]/g, '') === cleanSearch);
+                if (foundKey && row[foundKey]) return row[foundKey];
+            }
+            return "-";
+        }
+
+        // --- CUSTOM SORTING FUNCTION ---
+        function customSortArray(arr, referenceOrder) {
+            return arr.sort((a, b) => {
+                let idxA = referenceOrder.indexOf(a);
+                let idxB = referenceOrder.indexOf(b);
+                // Jika tidak ada di list urutan, taruh di paling bawah
+                if (idxA === -1) idxA = 999;
+                if (idxB === -1) idxB = 999;
+                
+                if (idxA === idxB) return a.localeCompare(b); // Kalau sama-sama 999, urut abjad
+                return idxA - idxB;
+            });
+        }
+
+        // --- SORT DATA TABLE BY IMPACT (Strong -> Weak) ---
+        function sortDataByImpact(data) {
+            const priority = { "strong": 3, "medium": 2, "weak": 1 };
+            return data.sort((a, b) => {
+                const valA = (findValue(a, ["Impact Perekonomian Regional", "Class"]) || "").toLowerCase();
+                const valB = (findValue(b, ["Impact Perekonomian Regional", "Class"]) || "").toLowerCase();
+                return (priority[valB] || 0) - (priority[valA] || 0);
+            });
+        }
+
+        function initFilters() {
+            const getUnique = (keyName) => {
+                if(cleanData.length === 0) return [];
+                const sampleRow = cleanData[0];
+                const cleanSearch = keyName.toLowerCase().replace(/[^a-z0-9]/g, '');
+                const realKey = Object.keys(sampleRow).find(k => k.toLowerCase().replace(/[^a-z0-9]/g, '') === cleanSearch);
+                if(!realKey) return [];
+                return [...new Set(cleanData.map(d => d[realKey]))].filter(Boolean);
+            };
+            
+            // Ambil Data Unik
+            const triwulans = getUnique("Triwulan").sort();
+            const sumbers = getUnique("Sumber Tabel").sort();
+            let lapusList = getUnique("LapanganUsaha"); 
+            let pengeluaranList = getUnique("Pengeluaran"); 
+
+            // TERAPKAN CUSTOM SORTING DI SINI
+            lapusList = customSortArray(lapusList, orderLapus);
+            pengeluaranList = customSortArray(pengeluaranList, orderPengeluaran);
+
+            const appendOpts = (id, list) => list.forEach(x => $(id).append(new Option(x, x)));
+            
+            appendOpts('#filterTriwulan_L', triwulans); appendOpts('#filterTriwulan_P', triwulans);
+            appendOpts('#filterSumber_L', sumbers);     appendOpts('#filterSumber_P', sumbers);
+            appendOpts('#filterLapus_L', lapusList);    // Sudah urut A,B,C...
+            appendOpts('#filterPengeluaran_P', pengeluaranList); // Sudah urut PK-RT...
+        }
+
+        function renderStaticCharts() {
+            const colorTeal = ['#0d9488', '#14b8a6', '#2dd4bf', '#5eead4', '#99f6e4'];
+            const colorBlue = ['#0284c7', '#0ea5e9', '#38bdf8', '#7dd3fc', '#bae6fd'];
+
+            const statsL = countData(cleanData, "LapanganUsaha");
+            drawChart('chartBar_L', 'bar', statsL.slice(0, 10), 'Lapangan Usaha', colorTeal[0]);
+            drawChart('chartPie_L', 'doughnut', statsL.slice(0, 5), 'Proporsi', colorTeal);
+
+            const statsP = countData(cleanData, "Pengeluaran");
+            drawChart('chartBar_P', 'bar', statsP.slice(0, 10), 'Pengeluaran', colorBlue[0]);
+            drawChart('chartPie_P', 'doughnut', statsP.slice(0, 5), 'Proporsi', colorBlue);
+        }
+
+        function filterTableTab1() {
+            const fTri = $('#filterTriwulan_L').val();
+            const fLap = $('#filterLapus_L').val();
+            const fSum = $('#filterSumber_L').val();
+
+            let filtered = cleanData.filter(d => {
+                const s = findValue(d, ["Sumber Tabel", "Sumber"]);
+                const t = findValue(d, ["Triwulan"]);
+                const l = findValue(d, ["LapanganUsaha", "Lapangan Usaha"]);
+                return (fTri === 'All' || t === fTri) && (fLap === 'All' || l === fLap) && (fSum === 'All' || s === fSum);
+            });
+
+            filtered = sortDataByImpact(filtered);
+            renderTable('#tableLapus', filtered, "LapanganUsaha", 'teal');
+        }
+
+        function filterTableTab2() {
+            const fTri = $('#filterTriwulan_P').val();
+            const fPeng = $('#filterPengeluaran_P').val();
+            const fSum = $('#filterSumber_P').val();
+
+            let filtered = cleanData.filter(d => {
+                const s = findValue(d, ["Sumber Tabel", "Sumber"]);
+                const t = findValue(d, ["Triwulan"]);
+                const p = findValue(d, ["Pengeluaran"]);
+                return (fTri === 'All' || t === fTri) && (fPeng === 'All' || p === fPeng) && (fSum === 'All' || s === fSum);
+            });
+
+            filtered = sortDataByImpact(filtered);
+            renderTable('#tablePengeluaran', filtered, "Pengeluaran", 'blue');
+        }
+
+        function countData(data, keyName) {
+            const c = {}; 
+            data.forEach(d => { let v = findValue(d, [keyName]) || "N/A"; c[v] = (c[v] || 0) + 1; });
+            return Object.entries(c).sort((a,b) => b[1] - a[1]);
+        }
+
+        function drawChart(id, type, dataArr, label, colors) {
+            const ctx = document.getElementById(id).getContext('2d');
+            if(charts[id]) charts[id].destroy();
+            charts[id] = new Chart(ctx, {
+                type: type,
+                data: {
+                    labels: dataArr.map(x => x[0]),
+                    datasets: [{ label: label, data: dataArr.map(x => x[1]), backgroundColor: colors, borderWidth: 1, borderRadius: 4 }]
+                },
+                options: {
+                    responsive: true, maintainAspectRatio: false,
+                    plugins: { legend: { display: type === 'doughnut', position: 'bottom', labels: { boxWidth: 10, padding: 20 } } },
+                    indexAxis: type === 'bar' ? 'y' : 'x',
+                    scales: type === 'bar' ? { x: {display:false}, y: {grid:{display:false}} } : {}
+                }
+            });
+        }
+
+        function renderTable(tableId, data, focusColKey, themeColor) {
+            const tbody = data.map((d, i) => {
+                const originalIndex = cleanData.indexOf(d);
+                const valClass = findValue(d, ["Impact Perekonomian Regional", "Class"]);
+                const valDir   = findValue(d, ["Dampaknya", "Direction"]);
+                const valHeadline = findValue(d, ["headline", "Headline"]);
+                const valDate     = findValue(d, ["tanggal", "Tanggal"]);
+                const valFocus    = findValue(d, [focusColKey]);
+                const textStyle = `style="color: ${themeColor === 'teal' ? '#0d9488' : '#0284c7'}"`;
+
+                return `<tr>
+                    <td class="text-center"><button class="btn btn-sm btn-light rounded-circle shadow-sm" ${textStyle} onclick="showDetail(${originalIndex})"><i class="fas fa-eye"></i></button></td>
+                    <td class="text-center"><span class="badge-pastel ${getDirColor(valDir)}">${valDir}</span></td>
+                    <td class="text-center"><span class="badge-pastel ${getClassColor(valClass)}">${valClass}</span></td>
+                    <td><div class="fw-bold text-dark mb-1" style="font-size:0.9rem; min-width: 200px; white-space: normal;">${valHeadline}</div><small class="text-muted"><i class="far fa-calendar-alt me-1"></i>${valDate}</small></td>
+                    <td class="fw-bold" ${textStyle} style="font-size:0.85rem">${valFocus}</td>
+                </tr>`;
+            }).join('');
+
+            if ($.fn.DataTable.isDataTable(tableId)) $(tableId).DataTable().destroy();
+            $(tableId + ' tbody').html(tbody);
+            $(tableId).DataTable({
+                pageLength: 5, lengthMenu: [5, 10, 25, 50],
+                language: { search: "Cari:", searchPlaceholder: "Kata kunci...", lengthMenu: "_MENU_ baris", info: "_START_-_END_ dari _TOTAL_", paginate: { next: '>', previous: '<' } },
+                dom: '<"d-flex flex-column flex-md-row justify-content-between align-items-center mb-3"lf>rt<"d-flex flex-column flex-md-row justify-content-between align-items-center mt-3"ip>',
+                order: []
+            });
+        }
+
+        function getDirColor(val) {
+            if(!val || val === "-") return "bg-light text-muted";
+            val = val.toString().toLowerCase();
+            if(val.includes("positif")) return "bg-green-soft";
+            if(val.includes("negatif")) return "bg-red-soft";
+            return "bg-yellow-soft";
+        }
+        function getClassColor(val) {
+            if(!val || val === "-") return "bg-light text-muted";
+            val = val.toString().toLowerCase();
+            if(val.includes("strong")) return "bg-green-soft";
+            if(val.includes("medium")) return "bg-yellow-soft";
+            if(val.includes("weak")) return "bg-red-soft";
+            return "bg-light text-muted";
+        }
+
+        window.showDetail = function(idx) {
+            const d = cleanData[idx];
+            const valClass = findValue(d, ["Impact Perekonomian Regional", "Class"]);
+            const valDir = findValue(d, ["Dampaknya", "Direction"]);
+            
+            $('#mTanggal').text(findValue(d, ["tanggal", "Tanggal"]));
+            $('#mSumber').text(findValue(d, ["Sumber Tabel", "Sumber"]));
+            $('#mHeadline').text(findValue(d, ["headline", "Headline"]));
+            $('#mClass').text(valClass).attr('class', `badge-pastel ${getClassColor(valClass)}`);
+            $('#mDirection').text(valDir).attr('class', `badge-pastel ${getDirColor(valDir)}`);
+            $('#mLapus').text(findValue(d, ["LapanganUsaha"]));
+            $('#mPengeluaran').text(findValue(d, ["Pengeluaran"]));
+            $('#mRincian').text(findValue(d, ["Rincian"]));
+            $('#mLink').attr('href', findValue(d, ["link", "Link"]));
+            new bootstrap.Modal('#detailModal').show();
+        };
+
+        function updateKPI(data) {
+            document.getElementById('kpiTotal').innerText = data.length.toLocaleString();
+            if(data.length > 0) {
+                const sorted = [...data].sort((a,b) => new Date(findValue(b,["tanggal"])) - new Date(findValue(a,["tanggal"])));
+                document.getElementById('kpiLastUpdate').innerText = findValue(sorted[0], ["tanggal", "Tanggal"]);
+                const topH = countData(data, "LapanganUsaha")[0];
+                const topJ = countData(data, "Pengeluaran")[0];
+                document.getElementById('kpiTopLapus').innerText = topH ? topH[0] : "-";
+                document.getElementById('kpiTopPengeluaran').innerText = topJ ? topJ[0] : "-";
+            }
+        }
+    </script>
+</body>
+</html>
